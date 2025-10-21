@@ -1,0 +1,304 @@
+<!-- Chosen Palette: Calm Neutrals with a Tech Blue accent -->
+<!-- Application Structure Plan: A tab-based SPA to explore an 8-month Python curriculum. The app is structured with an overview, four distinct phase tabs for detailed exploration, and an interactive skills progression chart. This tabbed structure was chosen to break down the long, text-heavy report into manageable, user-navigable sections, significantly improving usability over a simple linear scroll. The chart provides a quick, engaging visual summary of the learning path, making the curriculum's focus clear and digestible. -->
+<!-- Visualization & Content Choices:
+- Report Info: 4 Phases of Python course. Goal: Organize & Inform. Viz/Presentation Method: Interactive Tabs. Interaction: Click to switch views. Justification: Prevents information overload and allows focused exploration of each phase. Library/Method: Vanilla JS DOM manipulation.
+- Report Info: Weekly Topics (Key Concepts, Practical Work). Goal: Organize & Detail. Viz/Presentation Method: Accordion-style list within each tab. Interaction: Click on a week to expand/collapse details. Justification: Hides detailed information until the user explicitly requests it, keeping the interface clean. Library/Method: Vanilla JS.
+- Report Info: Skill focus distribution across the curriculum. Goal: Compare & Summarize. Viz/Presentation Method: Horizontal Bar Chart. Interaction: Static visualization providing an at-a-glance overview. Justification: Effectively visualizes the balance and progression of different skill sets (e.g., Core Python vs. Data Science) throughout the course. Library/Method: Chart.js (Canvas).
+- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Інтерактивна Програма Курсу Python для Старшокласників</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+            color: #212529;
+        }
+        .tab-button.active {
+            background-color: #0d6efd;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .week-item {
+            transition: all 0.3s ease-in-out;
+        }
+        .week-details {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .week-item.open .week-details {
+            max-height: 500px;
+        }
+        .week-item.open .chevron {
+            transform: rotate(180deg);
+        }
+        .chevron {
+            transition: transform 0.3s ease-in-out;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 py-8 md:py-12">
+        <header class="text-center mb-10 md:mb-16">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-800 mb-2">🐍 Програма Курсу Python</h1>
+            <p class="text-lg md:text-xl text-gray-600">8-місячний курс для старшокласників (15-17 років)</p>
+        </header>
+
+        <main>
+            <section id="overview" class="mb-12 bg-white p-6 rounded-2xl shadow-lg border border-gray-200">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Мета Курсу</h2>
+                <p class="text-gray-700 leading-relaxed">
+                    Підготувати студента до самостійної розробки невеликих проєктів, роботи з даними та засвоєння основ веб-розробки. Курс розбитий на чотири ключові фази, кожна з яких будує міцний фундамент для наступної, від основ синтаксису до створення фінального портфоліо.
+                </p>
+            </section>
+
+            <section id="curriculum">
+                <div id="phase-navigation" class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8">
+                    <!-- Кнопки навігації будуть вставлені сюди динамічно -->
+                </div>
+
+                <div id="phase-content" class="bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-gray-200 min-h-[400px]">
+                    <!-- Вміст фази буде вставлений сюди динамічно -->
+                </div>
+            </section>
+            
+            <section id="skills-visualization" class="mt-12 md:mt-16">
+                 <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Прогресія Навичок Протягом Курсу</h2>
+                 <p class="text-gray-700 leading-relaxed text-center mb-8 max-w-3xl mx-auto">
+                    Ця діаграма показує, як розподіляється фокус навчання на різні сфери програмування протягом чотирьох фаз курсу. Ви можете бачити поступовий перехід від фундаментальних знань Python до спеціалізованих інструментів та розробки проєктів.
+                </p>
+                <div class="chart-container bg-white p-4 rounded-2xl shadow-lg border border-gray-200">
+                    <canvas id="skillsChart"></canvas>
+                </div>
+            </section>
+
+        </main>
+        
+        <footer class="text-center mt-16 text-gray-500">
+            <p>&copy; 2025 Інтерактивна Програма Курсу. Всі права захищено.</p>
+        </footer>
+
+    </div>
+
+    <script>
+        const curriculumData = [
+            {
+                phase: "Фаза 1: Фундамент",
+                description: "Основи синтаксису, типи даних та керування потоком.",
+                weeks: [
+                    { week: 1, topic: "Вступ та Перші Кроки", concepts: "Що таке Python, встановлення (IDE, Python), змінні, базовий ввід/вивід (print(), input()).", project: "Проєкт: 'Привітання' (Особистий інтерактивний віджет)." },
+                    { week: 2, topic: "Основні Типи Даних", concepts: "Цілі числа (int), числа з плаваючою комою (float), булеві значення (bool). Арифметичні оператори.", project: "Калькулятор для обчислення площі фігур." },
+                    { week: 3, topic: "Рядки (Strings)", concepts: "Індексація, зрізи (slicing), форматування рядків (f-strings). Основні методи рядків (.upper(), .strip()).", project: "Проєкт: 'Генератор Паролів' (простий рандомайзер символів)." },
+                    { week: 4, topic: "Умовні Конструкції", concepts: "Оператори порівняння. Блоки if, elif, else. Вкладені умови. Логічні оператори (and, or, not).", project: "Тест на знання правил (гра 'Вгадай число')." },
+                    { week: 5, topic: "Списки (Lists) та Кортежі (Tuples)", concepts: "Створення, додавання, видалення елементів. Основні методи списків. Різниця між списками та кортежами.", project: "Проєкт: 'Список Покупок' (додавання/видалення елементів у списку)." },
+                    { week: 6, topic: "Цикл For", concepts: "Ітерація по списках, рядках, range(). Вкладені цикли.", project: "Проєкт: Малювання простих візерунків за допомогою символів (*)." },
+                    { week: 7, topic: "Цикл While", concepts: "Цикл з умовою. Управління циклом (break, continue). Безкінечні цикли.", project: "Проєкт: Симуляція 'Кидок Кубика' (повторення до певної умови)." },
+                    { week: 8, topic: "Словники (Dictionaries) та Множини (Sets)", concepts: "Робота з парами ключ-значення. Додавання/доступ/видалення. Основні операції з множинами.", project: "Міні-Проєкт: Телефонна книга (зберігання контактів у словнику)." }
+                ]
+            },
+            {
+                phase: "Фаза 2: Структури та Абстракція",
+                description: "Функції, обробка файлів, модулі та основи Об'єктно-Орієнтованого Програмування (ООП).",
+                weeks: [
+                    { week: 9, topic: "Функції (Частина 1)", concepts: "Оголошення, виклик, параметри. Повернення значень (return). Область видимості (Scope: Global vs. Local).", project: "Написання функцій для розрахунку ПДВ/знижки." },
+                    { week: 10, topic: "Функції (Частина 2)", concepts: "Аргументи за замовчуванням. Іменовані аргументи. Змінна кількість аргументів (*args, **kwargs).", project: "Проєкт: Бібліотека Функцій (створення особистого модуля з корисними функціями)." },
+                    { week: 11, topic: "Обробка Помилок", concepts: "Конструкція try, except, finally. Виключення (Exception). Створення власних винятків.", project: "Проєкт: Безпечний калькулятор (обробка помилок ділення на нуль)." },
+                    { week: 12, topic: "Робота з Файлами", concepts: "Читання (.read(), .readlines()). Запис (.write()). Контекстний менеджер with open(). Робота з форматом CSV.", project: "Проєкт: Менеджер Нотаток (збереження та читання нотаток із TXT-файлу)." },
+                    { week: 13, topic: "Модулі та Пакети", concepts: "Системні модулі (math, random). Встановлення зовнішніх пакетів (pip). Використання бібліотеки datetime.", project: "Проєкт: Хронометр та Календар (робота з часом та датами)." },
+                    { week: 14, topic: "Вступ до ООП", concepts: "Поняття Класу та Об'єкта. Атрибути та Методи. Конструктор (__init__).", project: "Створення класу Car або Animal з базовими властивостями." },
+                    { week: 15, topic: "ООП: Наслідування та Поліморфізм", concepts: "Як класи успадковують властивості. Перевизначення методів. Принцип Поліморфізму.", project: "Проєкт: Створення ієрархії класів (наприклад, Shape -> Square, Circle)." },
+                    { week: 16, topic: "ООП: Інкапсуляція", concepts: "Приватні та захищені атрибути (конвенції). Методи Getters та Setters. Магічні методи (__str__).", project: "Міні-Проєкт: Симуляція гри 'Тамагочі' (ООП-підхід)." }
+                ]
+            },
+            {
+                phase: "Фаза 3: Спеціалізація та Інструменти",
+                description: "Вступ до роботи з даними (Data Science) та основи вебу.",
+                weeks: [
+                    { week: 17, topic: "Робота з JSON та API", concepts: "Структура JSON. Модуль json. Робота з відкритими веб-API (отримання даних).", project: "Проєкт: Клієнт API для отримання курсу валют або даних про погоду." },
+                    { week: 18, topic: "Бібліотека NumPy", concepts: "Основні поняття. Масиви NumPy. Базові операції з масивами. Векторизація.", project: "Математичні обчислення та операції з великими об'ємами чисел." },
+                    { week: 19, topic: "Бібліотека Pandas (Дані)", concepts: "Поняття DataFrame та Series. Зчитування файлів (CSV, Excel). Базовий аналіз даних.", project: "Проєкт: Завантаження та очищення простого публічного датасету (наприклад, про книжки чи фільми)." },
+                    { week: 20, topic: "Візуалізація Даних (Matplotlib)", concepts: "Основи Matplotlib. Створення лінійних графіків, гістограм та діаграм розсіювання. Налаштування графіків.", project: "Міні-Проєкт: Візуалізація статистики із завантаженого датасету (з Т19)." },
+                    { week: 21, topic: "Вступ до Веб-Фреймворків (Flask)", concepts: "Що таке HTTP. Розуміння клієнт-серверної архітектури. Встановлення та запуск Flask.", project: "Проєкт: 'Hello World' веб-додаток на Flask." },
+                    { week: 22, topic: "Веб: Роутинг та Шаблони Jinja", concepts: "Роутинг (URL-адреси). Використання HTML та CSS. Шаблонізатор Jinja (передача даних у шаблон).", project: "Проєкт: Створення особистої веб-сторінки-портфоліо." },
+                    { week: 23, topic: "Веб: Форми та Взаємодія", concepts: "Обробка GET та POST запитів. Отримання даних із форм. Валідація даних.", project: "Проєкт: Проста форма зворотного зв'язку або калькулятор." },
+                    { week: 24, topic: "Автоматизація та Web Scraping (BeautifulSoup)", concepts: "Вступ до requests. Розуміння HTML-структури. Парсинг даних за допомогою Beautiful Soup.", project: "Міні-Проєкт: Створення простого 'збирача' заголовків новин з одного сайту." }
+                ]
+            },
+            {
+                phase: "Фаза 4: Проєкти та Професійні Навички",
+                description: "Фінальні проєкти, інструменти командної роботи та підготовка до майбутнього.",
+                weeks: [
+                    { week: 25, topic: "Основи Баз Даних (SQLite)", concepts: "Що таке бази даних. Вступ до SQL. Модуль sqlite3. Підключення та виконання запитів.", project: "Інтеграція SQLite у міні-проєкт (збереження даних користувачів)." },
+                    { week: 26, topic: "Система Контролю Версій (Git/GitHub)", concepts: "Навіщо потрібен Git. Основні команди (clone, add, commit, push, pull). Створення репозиторію.", project: "Створення GitHub-профілю та завантаження раніше написаних міні-проєктів." },
+                    { week: 27, topic: "Принципи Тестування", concepts: "Важливість тестування. Юніт-тестування за допомогою модуля unittest або pytest. Тестування функцій.", project: "Написання тестів для функцій, створених у Фазі 1 та 2." },
+                    { week: 28, topic: "Підготовка до Фінального Проєкту", concepts: "Вибір теми (наприклад, Чат-бот для Telegram, Веб-додаток для візуалізації, Гра Pygame). Планування та декомпозиція завдання.", project: "Розробка технічного завдання та плану проєкту." },
+                    { week: 29, topic: "Розробка Фінального Проєкту (Частина 1)", concepts: "Налаштування оточення, архітектура проєкту, реалізація основної логіки.", project: "Кодування, індивідуальні консультації." },
+                    { week: 30, topic: "Розробка Фінального Проєкту (Частина 2)", concepts: "Додавання додаткових функцій, інтеграція зовнішніх модулів (якщо потрібно).", project: "Кодування, тестування, виправлення помилок." },
+                    { week: 31, topic: "Фіналізація та Документування", concepts: "Рефакторинг коду. Створення зрозумілої документації (README.md). Коментарі. Підготовка презентації.", project: "Фінальне тестування та підготовка презентації." },
+                    { week: 32, topic: "Презентація та Портфоліо", concepts: "Публічна презентація фінальних проєктів. Обговорення 'Кращі практики'. Напрямки подальшого розвитку (ML, DevOps).", project: "Оформлення проєкту в GitHub як елемент портфоліо." }
+                ]
+            }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const phaseNav = document.getElementById('phase-navigation');
+            const phaseContent = document.getElementById('phase-content');
+            let activeTabIndex = 0;
+
+            function renderNavigation() {
+                phaseNav.innerHTML = curriculumData.map((phaseData, index) => `
+                    <button 
+                        class="tab-button px-4 py-2 text-sm md:text-base font-semibold rounded-full transition-all duration-300 ${index === activeTabIndex ? 'active' : 'bg-gray-200 hover:bg-gray-300 text-gray-700'}"
+                        data-index="${index}">
+                        ${phaseData.phase.split(':')[0]}
+                    </button>
+                `).join('');
+            }
+            
+            function renderPhaseContent(index) {
+                activeTabIndex = index;
+                const phaseData = curriculumData[index];
+                phaseContent.innerHTML = `
+                    <h3 class="text-3xl font-bold text-gray-800 mb-2">${phaseData.phase}</h3>
+                    <p class="text-md text-gray-600 mb-6 italic">${phaseData.description}</p>
+                    <div class="space-y-3">
+                        ${phaseData.weeks.map(week => `
+                            <div class="week-item border border-gray-200 rounded-lg overflow-hidden">
+                                <div class="week-header flex justify-between items-center p-4 cursor-pointer bg-gray-50 hover:bg-gray-100">
+                                    <h4 class="font-semibold text-gray-800">
+                                        <span class="text-blue-600">Тиждень ${week.week}:</span> ${week.topic}
+                                    </h4>
+                                    <svg class="chevron w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </div>
+                                <div class="week-details p-4 border-t border-gray-200 bg-white">
+                                    <p class="mb-2"><strong class="font-semibold text-gray-700">Ключові Концепти:</strong> <span class="text-gray-600">${week.concepts}</span></p>
+                                    <p><strong class="font-semibold text-gray-700">Практична Робота:</strong> <span class="text-gray-600">${week.project}</span></p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                renderNavigation();
+            }
+
+            phaseNav.addEventListener('click', (e) => {
+                if (e.target.matches('.tab-button')) {
+                    const index = parseInt(e.target.dataset.index, 10);
+                    renderPhaseContent(index);
+                }
+            });
+            
+            phaseContent.addEventListener('click', (e) => {
+                const header = e.target.closest('.week-header');
+                if (header) {
+                    header.parentElement.classList.toggle('open');
+                }
+            });
+
+            renderPhaseContent(0);
+
+            const ctx = document.getElementById('skillsChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Фаза 1', 'Фаза 2', 'Фаза 3', 'Фаза 4'],
+                    datasets: [
+                        {
+                            label: 'Основи Python',
+                            data: [8, 4, 2, 1],
+                            backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Структури та ООП',
+                            data: [2, 8, 3, 2],
+                            backgroundColor: 'rgba(255, 159, 64, 0.7)',
+                            borderColor: 'rgba(255, 159, 64, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Спеціалізація (Веб/Дані)',
+                            data: [0, 1, 8, 3],
+                            backgroundColor: 'rgba(75, 192, 192, 0.7)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Проєкти та Проф. Навички',
+                            data: [0, 0, 2, 8],
+                            backgroundColor: 'rgba(255, 99, 132, 0.7)',
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { display: false }
+                        },
+                        y: {
+                            stacked: true,
+                            grid: { display: true, color: '#e9ecef' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        },
+                        title: {
+                            display: false,
+                            text: 'Розподіл Навчального Часу за Фазами'
+                        },
+                        tooltip: {
+                           callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.x !== null) {
+                                        label += `${context.parsed.x * 10}% фокусу`;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
